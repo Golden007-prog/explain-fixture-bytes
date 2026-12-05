@@ -1,0 +1,29 @@
+name: Verify skill
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run regression cases
+        shell: bash
+        run: node --test test/*.test.mjs
+      - name: Install the skill for five local agents
+        shell: bash
+        env:
+          DISABLE_TELEMETRY: '1'
+        run: npx --yes skills@1.10.1 add . --skill explain-fixture-bytes -g -a codex claude-code antigravity gemini-cli cursor --copy -y
+      - name: Verify the installed instructions, helpers and examples
+        run: node .github/check-install.mjs
